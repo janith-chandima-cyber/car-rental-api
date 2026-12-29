@@ -1,4 +1,4 @@
-﻿package com.carrental.controller;
+package com.carrental.controller;
 
 import com.carrental.model.Rental;
 import com.carrental.service.RentalService;
@@ -29,17 +29,25 @@ public class RentalController {
 
     @Operation(summary = "Return a rented vehicle")
     @PutMapping("/{id}/return")
-    public ResponseEntity<Rental> returnVehicle(@PathVariable String id) { return ResponseEntity.ok(service.returnVehicle(id)); }
+    public ResponseEntity<Rental> returnVehicle(@PathVariable String id) {
+        return ResponseEntity.ok(service.returnVehicle(id));
+    }
 
     @Operation(summary = "List all rentals")
     @GetMapping
-    public ResponseEntity<List<Rental>> list() { return ResponseEntity.ok(service.getAll()); }
+    public ResponseEntity<List<Rental>> list() {
+        return ResponseEntity.ok(service.getAll());
+    }
 
     @Operation(summary = "Get rental by ID")
     @GetMapping("/{id}")
-    public ResponseEntity<Rental> get(@PathVariable String id) { return ResponseEntity.ok(service.getById(id)); }
+    public ResponseEntity<Rental> get(@PathVariable String id) {
+        return ResponseEntity.ok(service.getById(id));
+    }
 
     @Operation(summary = "Get rental summary statistics")
     @GetMapping("/summary")
-    public ResponseEntity> summary() { return ResponseEntity.ok(service.getSummary()); }
+    public ResponseEntity<Map<String, Object>> summary() {
+        return ResponseEntity.ok(service.getSummary());
+    }
 }

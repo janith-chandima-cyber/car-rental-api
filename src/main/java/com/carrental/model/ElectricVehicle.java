@@ -1,4 +1,4 @@
-﻿package com.carrental.model;
+package com.carrental.model;
 
 public class ElectricVehicle extends Vehicle {
     private int batteryRangeKm;

@@ -1,4 +1,4 @@
-﻿package com.carrental.config;
+package com.carrental.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;

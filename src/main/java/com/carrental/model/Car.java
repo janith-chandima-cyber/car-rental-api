@@ -1,4 +1,4 @@
-﻿package com.carrental.model;
+package com.carrental.model;
 
 public class Car extends Vehicle {
     private int doors;

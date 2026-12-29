@@ -1,4 +1,4 @@
-﻿package com.carrental.repository;
+package com.carrental.repository;
 
 import com.carrental.model.Branch;
 import org.springframework.stereotype.Repository;

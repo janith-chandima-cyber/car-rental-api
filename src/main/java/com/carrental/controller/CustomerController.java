@@ -1,4 +1,4 @@
-﻿package com.carrental.controller;
+package com.carrental.controller;
 
 import com.carrental.model.Customer;
 import com.carrental.model.Rental;

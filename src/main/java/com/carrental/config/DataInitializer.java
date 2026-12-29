@@ -1,4 +1,4 @@
-﻿package com.carrental.config;
+package com.carrental.config;
 
 import com.carrental.model.*;
 import com.carrental.repository.*;

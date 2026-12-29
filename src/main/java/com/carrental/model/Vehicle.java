@@ -1,4 +1,4 @@
-﻿package com.carrental.model;
+package com.carrental.model;
 
 public abstract class Vehicle extends BaseEntity {
     private String brand;

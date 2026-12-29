@@ -1,4 +1,4 @@
-﻿package com.carrental.controller;
+package com.carrental.controller;
 
 import com.carrental.service.LoyaltyService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -14,7 +14,7 @@ public class LoyaltyController {
 
     @Operation(summary = "Get customer loyalty tier and total spend (Personal Extension F9)")
     @GetMapping("/{customerId}")
-    public ResponseEntity> loyalty(@PathVariable String customerId) {
+    public ResponseEntity<Map<String, Object>> loyalty(@PathVariable String customerId) {
         return ResponseEntity.ok(service.getCustomerLoyalty(customerId));
     }
 }

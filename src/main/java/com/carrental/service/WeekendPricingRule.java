@@ -1,4 +1,4 @@
-﻿package com.carrental.service;
+package com.carrental.service;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
