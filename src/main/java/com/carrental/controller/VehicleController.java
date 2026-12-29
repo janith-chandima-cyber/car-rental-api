@@ -1,72 +1,46 @@
 ﻿package com.carrental.controller;
 
-import com.carrental.model.Car;
-import com.carrental.model.SUV;
-import com.carrental.model.Van;
-import com.carrental.model.Vehicle;
+import com.carrental.model.*;
 import com.carrental.service.VehicleService;
+import io.swagger.v3.oas.annotations.Operation;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
 import java.util.List;
-import java.util.Map;
 
 @RestController
 @RequestMapping("/api/vehicles")
 public class VehicleController {
+    private final VehicleService service;
+    public VehicleController(VehicleService service) { this.service = service; }
 
-    private final VehicleService vehicleService;
-
-    public VehicleController(VehicleService vehicleService) {
-        this.vehicleService = vehicleService;
-    }
-
+    @Operation(summary = "Create a new Car")
     @PostMapping("/cars")
-    public ResponseEntity<Vehicle> addCar(@RequestBody Car car) {
-        return new ResponseEntity<>(vehicleService.addVehicle(car), HttpStatus.CREATED);
-    }
+    public ResponseEntity<Vehicle> addCar(@RequestBody Car car) { return ResponseEntity.status(HttpStatus.CREATED).body(service.create(car)); }
 
-    @PostMapping("/suvs")
-    public ResponseEntity<Vehicle> addSuv(@RequestBody SUV suv) {
-        return new ResponseEntity<>(vehicleService.addVehicle(suv), HttpStatus.CREATED);
-    }
-
+    @Operation(summary = "Create a new Van")
     @PostMapping("/vans")
-    public ResponseEntity<Vehicle> addVan(@RequestBody Van van) {
-        return new ResponseEntity<>(vehicleService.addVehicle(van), HttpStatus.CREATED);
-    }
+    public ResponseEntity<Vehicle> addVan(@RequestBody Van van) { return ResponseEntity.status(HttpStatus.CREATED).body(service.create(van)); }
 
+    @Operation(summary = "Create a new Electric Vehicle")
+    @PostMapping("/evs")
+    public ResponseEntity<Vehicle> addEv(@RequestBody ElectricVehicle ev) { return ResponseEntity.status(HttpStatus.CREATED).body(service.create(ev)); }
+
+    @Operation(summary = "List or search vehicles by type")
     @GetMapping
-    public ResponseEntity<List<Vehicle>> getAllVehicles() {
-        return ResponseEntity.ok(vehicleService.getAllVehicles());
+    public ResponseEntity<List<Vehicle>> list(@RequestParam(required = false) String type) {
+        return ResponseEntity.ok(type == null ? service.getAll() : service.searchByType(type));
     }
 
-    @GetMapping("/available")
-    public ResponseEntity<List<Vehicle>> getAvailableVehicles() {
-        return ResponseEntity.ok(vehicleService.getAvailableVehicles());
-    }
-
+    @Operation(summary = "Get vehicle by ID")
     @GetMapping("/{id}")
-    public ResponseEntity<Vehicle> getVehicleById(@PathVariable String id) {
-        return ResponseEntity.ok(vehicleService.getVehicleById(id));
-    }
+    public ResponseEntity<Vehicle> get(@PathVariable String id) { return ResponseEntity.ok(service.getById(id)); }
 
-    @GetMapping("/{id}/cost")
-    public ResponseEntity> calculateCost(
-            @PathVariable String id,
-            @RequestParam int days) {
-        double cost = vehicleService.calculateRentalCost(id, days);
-        return ResponseEntity.ok(Map.of(
-                "vehicleId", id,
-                "days", days,
-                "estimatedCost", cost
-        ));
-    }
+    @Operation(summary = "Update a Car")
+    @PutMapping("/{id}")
+    public ResponseEntity<Vehicle> update(@PathVariable String id, @RequestBody Car updated) { return ResponseEntity.ok(service.update(id, updated)); }
 
+    @Operation(summary = "Delete vehicle by ID")
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteVehicle(@PathVariable String id) {
-        vehicleService.deleteVehicle(id);
-        return ResponseEntity.noContent().build();
-    }
+    public ResponseEntity<Void> delete(@PathVariable String id) { service.delete(id); return ResponseEntity.noContent().build(); }
 }

@@ -1,50 +1,39 @@
 ﻿package com.carrental.service;
 
-import com.carrental.exception.VehicleNotFoundException;
+import com.carrental.exception.ResourceNotFoundException;
 import com.carrental.model.Vehicle;
-import com.carrental.repository.VehicleRepository;
+import com.carrental.repository.InMemoryVehicleRepository;
 import org.springframework.stereotype.Service;
-
 import java.util.List;
 
 @Service
 public class VehicleService {
+    private final InMemoryVehicleRepository vehicleRepo;
+    public VehicleService(InMemoryVehicleRepository vehicleRepo) { this.vehicleRepo = vehicleRepo; }
 
-    private final VehicleRepository vehicleRepository;
-
-    public VehicleService(VehicleRepository vehicleRepository) {
-        this.vehicleRepository = vehicleRepository;
+    public Vehicle create(Vehicle v) {
+        if (v.getDailyRate() <= 0) throw new IllegalArgumentException("Daily rate must be positive");
+        return vehicleRepo.save(v);
     }
-
-    public Vehicle addVehicle(Vehicle vehicle) {
-        return vehicleRepository.save(vehicle);
+    public Vehicle getById(String id) {
+        return vehicleRepo.findById(id).orElseThrow(() -> new ResourceNotFoundException("Vehicle not found: " + id));
     }
-
-    public Vehicle getVehicleById(String id) {
-        return vehicleRepository.findById(id)
-                .orElseThrow(() -> new VehicleNotFoundException("Vehicle not found with id: " + id));
+    public List<Vehicle> getAll() { return vehicleRepo.findAll(); }
+    public List<Vehicle> searchByType(String type) { return vehicleRepo.findByType(type); }
+    public List<Vehicle> getByBranch(String branchId) { return vehicleRepo.findByBranchId(branchId); }
+    public Vehicle update(String id, Vehicle updated) {
+        Vehicle existing = getById(id);
+        if (updated.getDailyRate() <= 0) throw new IllegalArgumentException("Daily rate must be positive");
+        existing.setBrand(updated.getBrand());
+        existing.setModel(updated.getModel());
+        existing.setYear(updated.getYear());
+        existing.setDailyRate(updated.getDailyRate());
+        existing.setBranchId(updated.getBranchId());
+        existing.setAvailable(updated.isAvailable());
+        return vehicleRepo.save(existing);
     }
-
-    public List<Vehicle> getAllVehicles() {
-        return vehicleRepository.findAll();
-    }
-
-    public List<Vehicle> getAvailableVehicles() {
-        return vehicleRepository.findAvailable();
-    }
-
-    public void deleteVehicle(String id) {
-        if (!vehicleRepository.existsById(id)) {
-            throw new VehicleNotFoundException("Vehicle not found with id: " + id);
-        }
-        vehicleRepository.deleteById(id);
-    }
-
-    public double calculateRentalCost(String vehicleId, int days) {
-        if (days <= 0) {
-            throw new IllegalArgumentException("Rental days must be greater than zero");
-        }
-        Vehicle vehicle = getVehicleById(vehicleId);
-        return vehicle.calculateRentalCost(days);
+    public void delete(String id) {
+        if (!vehicleRepo.existsById(id)) throw new ResourceNotFoundException("Vehicle not found: " + id);
+        vehicleRepo.deleteById(id);
     }
 }

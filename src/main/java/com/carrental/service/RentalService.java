@@ -1,89 +1,76 @@
 ﻿package com.carrental.service;
 
-import com.carrental.exception.VehicleNotFoundException;
-import com.carrental.exception.VehicleUnavailableException;
+import com.carrental.exception.ConflictException;
+import com.carrental.exception.ResourceNotFoundException;
 import com.carrental.model.Rental;
 import com.carrental.model.Vehicle;
-import com.carrental.repository.CustomerRepository;
-import com.carrental.repository.RentalRepository;
-import com.carrental.repository.VehicleRepository;
+import com.carrental.repository.InMemoryCustomerRepository;
+import com.carrental.repository.InMemoryRentalRepository;
+import com.carrental.repository.InMemoryVehicleRepository;
 import org.springframework.stereotype.Service;
-
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @Service
 public class RentalService {
+    private final InMemoryRentalRepository rentalRepo;
+    private final InMemoryVehicleRepository vehicleRepo;
+    private final InMemoryCustomerRepository customerRepo;
+    private final PricingRule pricingRule;
 
-    private final RentalRepository rentalRepository;
-    private final VehicleRepository vehicleRepository;
-    private final CustomerRepository customerRepository;
-
-    public RentalService(RentalRepository rentalRepository,
-                         VehicleRepository vehicleRepository,
-                         CustomerRepository customerRepository) {
-        this.rentalRepository = rentalRepository;
-        this.vehicleRepository = vehicleRepository;
-        this.customerRepository = customerRepository;
+    public RentalService(InMemoryRentalRepository rentalRepo, InMemoryVehicleRepository vehicleRepo,
+                         InMemoryCustomerRepository customerRepo, PricingRule pricingRule) {
+        this.rentalRepo = rentalRepo;
+        this.vehicleRepo = vehicleRepo;
+        this.customerRepo = customerRepo;
+        this.pricingRule = pricingRule;
     }
 
     public Rental createRental(String customerId, String vehicleId, LocalDate startDate, LocalDate endDate) {
-        if (!customerRepository.existsById(customerId)) {
-            throw new IllegalArgumentException("Customer not found with id: " + customerId);
-        }
+        if (!customerRepo.existsById(customerId)) throw new ResourceNotFoundException("Customer not found: " + customerId);
+        Vehicle vehicle = vehicleRepo.findById(vehicleId)
+                .orElseThrow(() -> new ResourceNotFoundException("Vehicle not found: " + vehicleId));
 
-        Vehicle vehicle = vehicleRepository.findById(vehicleId)
-                .orElseThrow(() -> new VehicleNotFoundException("Vehicle not found with id: " + vehicleId));
+        if (!endDate.isAfter(startDate)) throw new IllegalArgumentException("Return date must be after start date");
 
-        if (!vehicle.isAvailable()) {
-            throw new VehicleUnavailableException("Vehicle is currently unavailable: " + vehicleId);
-        }
+        boolean overlaps = rentalRepo.findByVehicleId(vehicleId).stream()
+                .filter(r -> "ACTIVE".equalsIgnoreCase(r.getStatus()))
+                .anyMatch(r -> startDate.isBefore(r.getEndDate()) && r.getStartDate().isBefore(endDate));
+        if (overlaps) throw new ConflictException("Vehicle already rented for overlapping dates: " + vehicleId);
 
-        long days = ChronoUnit.DAYS.between(startDate, endDate);
-        if (days < 0) {
-            throw new IllegalArgumentException("End date cannot be before start date");
-        }
-        int billableDays = (int) Math.max(days, 1);
+        int days = (int) ChronoUnit.DAYS.between(startDate, endDate);
+        double baseCost = vehicle.calculateRentalCost(days);
+        double finalCost = pricingRule.apply(baseCost, startDate, endDate);
 
-        double totalCost = vehicle.calculateRentalCost(billableDays);
-        String rentalId = "R-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
-
-        Rental rental = new Rental(rentalId, customerId, vehicleId, startDate, endDate, totalCost);
-        vehicle.setAvailable(false);
-
-        vehicleRepository.save(vehicle);
-        return rentalRepository.save(rental);
+        String id = "R-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
+        return rentalRepo.save(new Rental(id, customerId, vehicleId, startDate, endDate, finalCost));
     }
 
-    public Rental returnVehicle(String rentalId) {
-        Rental rental = getRentalById(rentalId);
-
-        if (!"ACTIVE".equalsIgnoreCase(rental.getStatus())) {
-            throw new IllegalStateException("Rental is not active: " + rentalId);
-        }
-
-        Vehicle vehicle = vehicleRepository.findById(rental.getVehicleId())
-                .orElseThrow(() -> new VehicleNotFoundException("Vehicle not found with id: " + rental.getVehicleId()));
-
-        rental.setStatus("RETURNED");
-        vehicle.setAvailable(true);
-
-        vehicleRepository.save(vehicle);
-        return rentalRepository.save(rental);
+    public Rental returnVehicle(String id) {
+        Rental r = getById(id);
+        if (!"ACTIVE".equalsIgnoreCase(r.getStatus())) throw new ConflictException("Rental already returned: " + id);
+        r.setStatus("RETURNED");
+        return rentalRepo.save(r);
     }
 
-    public Rental getRentalById(String id) {
-        return rentalRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Rental not found with id: " + id));
+    public Rental getById(String id) {
+        return rentalRepo.findById(id).orElseThrow(() -> new ResourceNotFoundException("Rental not found: " + id));
     }
+    public List<Rental> getAll() { return rentalRepo.findAll(); }
+    public List<Rental> getByCustomer(String customerId) { return rentalRepo.findByCustomerId(customerId); }
 
-    public List<Rental> getAllRentals() {
-        return rentalRepository.findAll();
-    }
-
-    public List<Rental> getRentalsByCustomer(String customerId) {
-        return rentalRepository.findByCustomerId(customerId);
+    public Map<String, Object> getSummary() {
+        List<Rental> all = rentalRepo.findAll();
+        double revenue = all.stream().mapToDouble(Rental::getTotalCost).sum();
+        long activeCount = all.stream().filter(r -> "ACTIVE".equalsIgnoreCase(r.getStatus())).count();
+        return Map.of(
+                "totalRentals", all.size(),
+                "activeRentals", activeCount,
+                "totalRevenue", revenue,
+                "activePricingRule", pricingRule.getRuleName()
+        );
     }
 }
